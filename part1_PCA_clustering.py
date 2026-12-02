@@ -37,7 +37,7 @@ sns.boxplot(data=X[top10], fliersize=0.5)
 plt.xlabel("Gene")
 plt.ylabel("Expression (log2(TPM))")
 plt.xticks(rotation=45)
-plt.title("Top 10 most highly expressed genes")
+plt.title("Top 10 Most Highly Expressed Sustained Angiogenesis Genes in KIRC")
 plt.tight_layout()
 plt.show()
 
@@ -49,9 +49,9 @@ variance_explained = pca.explained_variance_ratio_ * 100   # % variance explaine
 
 # Bar plot of % variance explained by each PC
 plt.bar(PCs.columns, variance_explained)
-plt.xlabel("Principal component")
-plt.ylabel("% variance explained")
-plt.title("Variance explained by each PC")
+plt.xlabel("Principal Component")
+plt.ylabel("% Variance Explained")
+plt.title("% Variance Explained by Each PC (KIRC, Sustained Angiogenesis genes)")
 plt.tight_layout()
 plt.show()
 
@@ -61,17 +61,17 @@ plt.figure(figsize=(8, 6))
 sns.scatterplot(x=PCs["PC1"], y=PCs["PC2"], hue=metadata[metadata_label], s=12, palette="husl") # plotting PC1 vs. PC2
 plt.xlabel(f"PC1 ({variance_explained[0]:.1f}%)")
 plt.ylabel(f"PC2 ({variance_explained[1]:.1f}%)")
-plt.legend(bbox_to_anchor=(1.02, 1), loc="upper left", fontsize=7, title=metadata_label)
-plt.title("PCA colored by " + metadata_label)
+plt.legend(bbox_to_anchor=(1.02, 1), loc="upper left", fontsize=7, title="Tumor stage")
+plt.title(f"PCA of Sustained Angiogenesis Genes in KIRC, Colored by Tumor stage")
 plt.tight_layout()
 plt.show()
 
 #%% 6. Plot the top 5 positive and top 5 negative PC1 loadings
 loadings = pd.Series(pca.components_[0], index=X.columns).sort_values()
 pd.concat([loadings.head(5), loadings.tail(5)]).plot.barh()
-plt.xlabel("PC1 loading")
+plt.xlabel("PC1 Loading")
 plt.ylabel("Gene")
-plt.title("Genes contributing most to PC1")
+plt.title("Top 5 positive and negative PC1 loadings (Sustained Angiogenesis, KIRC)")
 plt.tight_layout()
 plt.show()
 
