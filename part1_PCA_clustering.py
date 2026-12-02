@@ -20,12 +20,16 @@ metadata = pd.read_csv("train_metadata.csv", index_col=0)  # training metadata
 hallmarks = pd.read_csv("hallmark_genes_core.csv") # one column per hallmark
 
 #%%  2. Filter genes based on hallmark and samples based on metadata
-HALLMARK = "Resisting Cell Death"           # column name(s) in hallmark_genes_core.csv
-genes = hallmarks[HALLMARK].dropna()        # drop the NA values in hallmark column
-X = expression[genes]                       # expression data for selected hallmark
-metadata = metadata.loc[X.index]               # match metadata rows to expression rows using the sample ID
+HALLMARK = "Sustained Angiogenesis" # change this to your hallmark of interest
+genes = hallmarks[HALLMARK].dropna() # get the list of genes for the selected hallmark
+X = expression[genes] # subset the expression data to only include the selected hallmark genes
+metadata = metadata.loc[X.index] # subset the metadata to only include the samples in X
+metadata = metadata[(metadata["cancer_type"] == "KIRC") & metadata["ajcc_pathologic_tumor_stage"].str.contains("Stage I", na=False)] # subset the metadata to only include KIRC samples with Stage I tumors
+metadata["stage_group"] = metadata["ajcc_pathologic_tumor_stage"].str.contains("III|IV").map({True: "Late (III-IV)", False: "Early (I-II)"}) # create a new column for early vs. late stage tumors
+X = X.loc[metadata.index] # subset the expression data to only include the samples in the filtered metadata
 
-print(f"{X.shape[1]} genes, {X.shape[0]} samples") # print the number of genes and samples
+print(f"{X.shape[1]} genes, {X.shape[0]} samples") # print the number of genes and samples in the filtered dataset
+print(metadata["stage_group"].value_counts()) # print the number of samples in each stage group
 
 #%% 3. Plot the top 10 most highly expressed genes across samples
 top10 = X.mean().nlargest(10).index 
@@ -52,7 +56,7 @@ plt.tight_layout()
 plt.show()
 
 #%% 5. Make scatterplot of PCA results, colored by metadata category
-metadata_label = "cancer_type" # label by cancer_type
+metadata_label = "stage_group" # label by stage_group
 plt.figure(figsize=(8, 6))
 sns.scatterplot(x=PCs["PC1"], y=PCs["PC2"], hue=metadata[metadata_label], s=12, palette="husl") # plotting PC1 vs. PC2
 plt.xlabel(f"PC1 ({variance_explained[0]:.1f}%)")
@@ -72,7 +76,7 @@ plt.tight_layout()
 plt.show()
 
 #%% 6. Perform hierarchical clustering (euclidean distance, ward linkage)
-K = 4 # initial number of clusters to try
+K = 2 # initial number of clusters to try
 tree = linkage(PCs, method="ward", metric="euclidean") # customize the method and metric if you choose
 hier_labels = fcluster(tree, t=K, criterion="maxclust") 
 
