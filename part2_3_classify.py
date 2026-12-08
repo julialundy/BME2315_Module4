@@ -21,11 +21,11 @@ metadata = pd.read_csv("train_metadata.csv", index_col=0)              # rows = 
 hallmarks = pd.read_csv("hallmark_genes_core.csv")                     # one column per hallmark
 
 #%% 2. Your settings
-HALLMARK = "Resisting Cell Death"   # column name in hallmark_genes_core.csv
-CANCERS = ["LUAD", "LUSC"]          # cancer types to keep (None keeps all cancers)
-TARGET = "cancer_type"              # metadata column you want to predict
-POSITIVE = "LUSC"                   # value of TARGET treated as the positive class (1)
-NEGATIVE = "LUAD" # other/negative class (LUAD) is 0
+HALLMARK = "Sustained Angiogenesis"
+CANCERS = ["KIRC"]
+TARGET = "ajcc_pathologic_tumor_stage"
+POSITIVE = "Late (III-IV)"  
+NEGATIVE = "Early (I-II)" 
 
 #%% 3. Filter genes and samples, then define the outcome (y)
 genes = hallmarks[HALLMARK].dropna()        # drop the NA values in hallmark column
@@ -33,10 +33,11 @@ X = expression[genes]                       # expression data for selected hallm
 if CANCERS is not None:
     X = X[metadata.loc[X.index, "cancer_type"].isin(CANCERS)] # filter samples to only the selected cancer types
 
-labels = metadata.loc[X.index, TARGET]      # match metadata to expression using the sample ID
-valid = labels.notna() & ~labels.astype(str).str.startswith("[")   # drop blank and [Not Available]-type values
+labels = metadata.loc[X.index, TARGET]
+valid = labels.astype(str).str.contains("Stage I")    
 X, labels = X[valid], labels[valid]
-y = (labels == POSITIVE).astype(int)        # 1 = positive class, 0 = everything else
+labels = labels.str.contains("III|IV").map({True: POSITIVE, False: NEGATIVE})   
+y = (labels == POSITIVE).astype(int)                     
 
 print(f"{X.shape[1]} genes, {X.shape[0]} samples")
 print(f"1 = {POSITIVE}, 0 = {NEGATIVE}")
@@ -53,9 +54,9 @@ X_train, X_val, y_train, y_val = train_test_split(X, y, test_size=0.2, stratify=
 
 #%% 5A. Logistic regression
 # genes are z-scored inside the pipeline (the scaler is fit on the training data only)
-model_lr = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
-model_lr.fit(X_train, y_train)              # fit the model to the training data 
-pred_lr = model_lr.predict(X_val)           # predicted classes for the validation set
+model_lr = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000, class_weight="balanced"))
+model_lr.fit(X_train, y_train)
+pred_lr = model_lr.predict(X_val)           
 
 # precision, recall, and F1 are calculated for the positive class
 scores_lr = pd.Series({
@@ -76,7 +77,7 @@ plt.show()
 
 #%% 5B. Decision tree
 # grows until every leaf is pure unless you set max_depth (try max_depth= a value between 3 to 5)
-model_tree = DecisionTreeClassifier(random_state=0)
+model_tree = DecisionTreeClassifier(random_state=0, class_weight="balanced")
 model_tree.fit(X_train, y_train)            # fit the model to the training data
 pred_tree = model_tree.predict(X_val)       # predicted classes for the validation set
 
@@ -98,10 +99,9 @@ plt.show()
 
 #%% 5C. Random forest
 # many decision trees voting together
-model_rf = RandomForestClassifier(n_estimators=100, random_state=0)
-model_rf.fit(X_train, y_train)              # fit the model to the training data
-pred_rf = model_rf.predict(X_val)           # predicted classes for the validation set
-
+model_rf = RandomForestClassifier(n_estimators=100, random_state=0, class_weight="balanced")
+model_rf.fit(X_train, y_train)              
+pred_rf = model_rf.predict(X_val)           
 scores_rf = pd.Series({
     "Training accuracy": model_rf.score(X_train, y_train),
     "Validation accuracy": model_rf.score(X_val, y_val),
